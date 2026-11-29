@@ -436,7 +436,7 @@
     let allTopics = [];
 
     const params = new URLSearchParams(window.location.search);
-    const tutorialId = params.get('tutorial_id');
+    const moduleId = params.get('module_id');
 
     function escapeHtml(str) {
       const div = document.createElement('div');
@@ -538,31 +538,34 @@ function getYoutubeUrl(value) {
         </div>`;
     }
 
-    async function loadTutorialInfo() {
-      try {
-        const res = await fetch(`${API_BASE}/api/tutorials/${encodeURIComponent(tutorialId)}`);
-        const data = await res.json();
+  async function loadModuleInfo() {
+  const title = document.getElementById('tutorialTitle');
+  try {
+    const res = await fetch(`${API_BASE}/api/modules/${encodeURIComponent(moduleId)}`);
+    const data = await res.json();
 
-        if (!res.ok || !data.success) {
-          document.getElementById('tutorialTitle').textContent = 'Tutorial not found';
-          document.getElementById('tutorialDescription').textContent = '';
-          return;
-        }
-
-        const tutorial = data.tutorial;
-        document.getElementById('tutorialTitle').textContent = tutorial.title;
-        document.getElementById('tutorialDescription').textContent = tutorial.description || '';
-        document.getElementById('breadcrumbCurrent').textContent = ' / ' + tutorial.title;
-        document.title = `${tutorial.title} | Articles | Primary Key`;
-      } catch (err) {
-        console.error('Error loading tutorial info:', err);
-        document.getElementById('tutorialTitle').textContent = 'Articles';
-      }
+    if (!res.ok || !data.success) {
+      title.textContent = 'Module not found';
+      return;
     }
 
+    const m = data.module;
+    title.textContent = m.title;
+    document.getElementById('tutorialDescription').textContent = m.description || '';
+
+    const link = document.createElement('a');
+    link.href = `module.html?tutorial_id=${encodeURIComponent(m.tutorial_id)}`;
+    link.textContent = m.tutorial_title;
+    document.getElementById('breadcrumbCurrent').replaceChildren(' / ', link, ` / ${m.title}`);
+    document.title = `${m.title} | Primary Key`;
+  } catch (err) {
+    console.error('Error loading module info:', err);
+    title.textContent = 'Concepts';
+  }
+}
     async function loadTopics() {
       try {
-        const res = await fetch(`${API_BASE}/api/topics/tutorial/${encodeURIComponent(tutorialId)}`);
+        const res = await fetch(`${API_BASE}/api/modules/${encodeURIComponent(moduleId)}/topics`);
         const data = await res.json();
 
         if (!res.ok || !data.success) {
@@ -598,7 +601,7 @@ function getYoutubeUrl(value) {
     //   renderTopics(filtered);
     // });
 
-    if (!tutorialId) {
+    if (!moduleId) {
       document.getElementById('tutorialTitle').textContent = 'No tutorial selected';
       contentArea.innerHTML = `
         <div class="no-data">
@@ -606,7 +609,7 @@ function getYoutubeUrl(value) {
           <a class="back-link" href="tutorials.html">← Back to tutorials</a>
         </div>`;
     } else {
-      loadTutorialInfo();
+    loadModuleInfo();
       loadTopics();
     }
 

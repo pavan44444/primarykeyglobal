@@ -296,7 +296,7 @@
       contentArea.innerHTML = `
         <div class="tutorial-grid">
           ${list.map(t => `
-            <a class="tutorial-card" href="topics.html?tutorial_id=${t.tutorial_id}">
+            <a class="tutorial-card" href="module.html?tutorial_id=${t.tutorial_id}">
               <div class="tutorial-icon">${iconMarkup(t)}</div>
               <h3>${escapeHtml(t.title)}</h3>
               <p>${escapeHtml(t.description || 'No description available.')}</p>

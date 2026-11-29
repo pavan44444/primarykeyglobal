@@ -34,7 +34,7 @@ app.use('/api', profileRoutes);
 app.use('/api/quizzes', quizRoutes);
 app.use('/api/articles', articleRoutes);
 app.use('/api/streak', streakRoutes);
-
+app.use('/api/modules', require('./routes/moduleRoutes'));
 
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
