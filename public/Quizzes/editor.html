@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+    document.documentElement.setAttribute("data-theme", localStorage.getItem("theme") || "dark");
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Article Editor - PRIMARY KEY</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">
+  <link rel="stylesheet" href="../assets/theme.css">
+  <link rel="stylesheet" href="../assets/sidebar.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Inter', sans-serif; }
+    .page { max-width: 960px; margin: 0 auto; padding: 20px 24px 40px; display: flex; flex-direction: column; gap: 12px; }
+    h1 { margin: 0; font-size: 24px; color: var(--text-primary); }
+    .selectors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    select, #title {
+      width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid #003882;
+      background: var(--glass-bg); color: var(--text-primary); font: 500 13px 'Inter', sans-serif;
+    }
+    option { background: #0b1220; color: #fff; }
+    #title { font-size: 18px; font-weight: 700; }
+    .ql-toolbar.ql-snow {
+      position: sticky; top: 0; z-index: 2; background: #fff;
+      border: 1px solid #003882; border-radius: 9px 9px 0 0;
+    }
+    .ql-container.ql-snow { border: 1px solid #003882; border-radius: 0 0 9px 9px; font-family: 'Inter', sans-serif; font-size: 15px; }
+    .ql-editor { min-height: 360px; color: var(--text-primary); line-height: 1.7; }
+    .ql-editor.ql-blank::before { color: var(--text-muted); }
+    .ql-editor img, #preview img { max-width: 100%; height: auto; }
+    .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    button.action {
+      padding: 10px 20px; border-radius: 9px; border: 1px solid #003882; cursor: pointer;
+      background: transparent; color: var(--text-primary); font-weight: 700;
+    }
+    button.action.primary { background: #003882; color: #fff; }
+    button.action:disabled { opacity: 0.5; cursor: not-allowed; }
+    #status { font-size: 13px; color: var(--text-secondary); }
+    #preview { border: 1px dashed #003882; border-radius: 9px; padding: 20px; color: var(--text-primary); line-height: 1.7; }
+    #preview pre { background: #111827; color: #e5e7eb; padding: 14px; border-radius: 8px; overflow-x: auto; }
+    @media (max-width: 768px) { .selectors { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>Article Editor</h1>
+
+    <div class="selectors">
+      <select id="tutorial" aria-label="Tutorial"></select>
+      <select id="module" aria-label="Module" disabled></select>
+      <select id="topic" aria-label="Concept" disabled></select>
+    </div>
+
+    <input id="title" type="text" maxlength="255" placeholder="Article title">
+    <div><div id="editor"></div></div>
+
+    <div class="actions">
+      <button type="button" class="action" id="previewBtn">Preview</button>
+      <button type="button" class="action" id="draftBtn" disabled>Save draft</button>
+      <button type="button" class="action primary" id="publishBtn" disabled>Publish</button>
+      <span id="status" role="status"></span>
+    </div>
+
+    <div id="preview" hidden></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+  <script>
+  (function () {
+    const API_BASE = ''; // same origin
+    const token = localStorage.getItem('token'); // same key as quizinterface.html
+    const $ = (id) => document.getElementById(id);
+
+    let topicId = null;    // concept currently loaded
+    let hasArticle = false;
+    let dirty = false;
+    let busy = false;
+    let loadSeq = 0;
+
+    const quill = new Quill('#editor', {
+      theme: 'snow',
+      placeholder: 'Write your article...',
+      modules: {
+        toolbar: {
+          container: [
+            [{ header: [1, 2, 3, false] }],
+            ['bold', 'italic', 'underline', 'strike'],
+            [{ list: 'ordered' }, { list: 'bullet' }],
+            ['blockquote', 'code-block'],
+            ['link', 'image'],
+            ['clean']
+          ],
+          handlers: { image: pickImage }
+        },
+        // dropped images are uploaded instead of being embedded as base64
+        uploader: {
+          handler(range, files) { files.forEach((file) => uploadImage(file, range.index)); }
+        }
+      }
+    });
+
+    const setStatus = (text) => { $('status').textContent = text; };
+
+    function setReady() {
+      const ready = Boolean(topicId) && !busy;
+      $('draftBtn').disabled = !ready;
+      $('publishBtn').disabled = !ready;
+    }
+
+    async function api(path, options = {}) {
+      const res = await fetch(API_BASE + path, {
+        ...options,
+        cache: 'no-store',
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) throw new Error(data.message || `Request failed (${res.status})`);
+      return data;
+    }
+
+    function fill(select, label, items, key) {
+      select.replaceChildren(new Option(label, ''), ...items.map((i) => new Option(i.title, i[key])));
+      select.disabled = !items.length;
+    }
+
+    function pickImage() {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/jpeg,image/png,image/webp,image/gif';
+      input.onchange = () => {
+        if (input.files[0]) uploadImage(input.files[0], quill.getSelection(true).index);
+      };
+      input.click();
+    }
+
+    async function uploadImage(file, index) {
+      const target = topicId;
+      const form = new FormData();
+      form.append('image', file);
+      busy = true; setReady(); setStatus('Uploading image...');
+      try {
+        const data = await api('/api/editor/images', { method: 'POST', body: form });
+        if (target !== topicId) return;
+        quill.insertEmbed(index, 'image', data.url, 'user');
+        quill.setSelection(index + 1);
+        setStatus('Image added');
+      } catch (err) {
+        setStatus(err.message);
+      } finally {
+        busy = false; setReady();
+      }
+    }
+
+    // Quill 2.0.3 turns spaces into &nbsp;, which stops lines wrapping
+    const getHtml = () => quill.getSemanticHTML().replace(/&nbsp;| /g, ' ');
+
+    function clearEditor() {
+      topicId = null;
+      hasArticle = false;
+      $('title').value = '';
+      quill.setContents([], 'silent');
+      quill.history.clear();
+      $('preview').hidden = true;
+      dirty = false;
+      setReady();
+    }
+
+    async function loadArticle(id, conceptTitle) {
+      const seq = ++loadSeq;
+      clearEditor();
+      if (!id) return;
+      setStatus('Loading...');
+      try {
+        const { article } = await api(`/api/editor/articles/${id}`);
+        if (seq !== loadSeq) return;
+        topicId = id;
+        hasArticle = Boolean(article);
+        $('title').value = article ? article.title : conceptTitle;
+        let note = article ? (article.is_published ? 'Editing published article' : 'Editing draft') : 'New article';
+        if (article) {
+          const isHtml = /<[a-z][\s\S]*>/i.test(article.content);
+          if (isHtml) {
+            quill.setContents(quill.clipboard.convert({ html: article.content, text: '' }), 'silent');
+          } else {
+            quill.setText(article.content, 'silent');
+          }
+          if (!isHtml || /<(table|iframe|video|h[4-6])\b/i.test(article.content)) {
+            note += '. Warning: saving may change its existing formatting';
+          }
+          quill.history.clear();
+        }
+        setStatus(note);
+        setReady();
+      } catch (err) {
+        if (seq === loadSeq) setStatus(err.message);
+      }
+    }
+
+    async function save(publish) {
+      if (hasArticle && !confirm(publish
+        ? 'Replace the saved article and publish it?'
+        : 'Replace the saved article as a draft? It will be hidden from readers.')) return;
+
+      const content = getHtml();
+      if (content.includes('src="data:')) {
+        setStatus('Remove pasted images and add them with the image button');
+        return;
+      }
+
+      busy = true; setReady(); setStatus('Saving...');
+      try {
+        await api(`/api/editor/articles/${topicId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: $('title').value, content, is_published: publish })
+        });
+        hasArticle = true;
+        dirty = false;
+        setStatus(publish ? 'Published' : 'Draft saved');
+      } catch (err) {
+        setStatus(err.message);
+      } finally {
+        busy = false; setReady();
+      }
+    }
+
+    const confirmLeave = () => !dirty || confirm('Discard unsaved changes?');
+    const previous = {};
+
+    function onSelect(id, handler) {
+      $(id).addEventListener('change', async (e) => {
+        if (!confirmLeave()) { e.target.value = previous[id] || ''; return; }
+        previous[id] = e.target.value;
+        try { await handler(e.target); } catch (err) { setStatus(err.message); }
+      });
+    }
+
+    onSelect('tutorial', async (el) => {
+      loadSeq++; clearEditor(); setStatus('');
+      fill($('module'), 'Select module', [], 'module_id');
+      fill($('topic'), 'Select concept', [], 'topic_id');
+      if (!el.value) return;
+      const data = await api(`/api/modules/tutorial/${el.value}`);
+      if (el.value === previous.tutorial) fill($('module'), 'Select module', data.modules, 'module_id');
+    });
+
+    onSelect('module', async (el) => {
+      loadSeq++; clearEditor(); setStatus('');
+      fill($('topic'), 'Select concept', [], 'topic_id');
+      if (!el.value) return;
+      const data = await api(`/api/modules/${el.value}/topics`);
+      if (el.value === $('module').value) fill($('topic'), 'Select concept', data.topics, 'topic_id');
+    });
+
+    onSelect('topic', (el) => loadArticle(el.value, el.selectedOptions[0].text));
+
+    quill.on('text-change', (delta, old, source) => { if (source === 'user') dirty = true; });
+    $('title').addEventListener('input', () => { dirty = true; });
+    $('publishBtn').addEventListener('click', () => save(true));
+    $('draftBtn').addEventListener('click', () => save(false));
+    $('previewBtn').addEventListener('click', () => {
+      const box = $('preview');
+      box.hidden = !box.hidden;
+      if (!box.hidden) box.innerHTML = getHtml();
+    });
+    window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
+
+    fill($('module'), 'Select module', [], 'module_id');
+    fill($('topic'), 'Select concept', [], 'topic_id');
+    api('/api/tutorials')
+      .then((data) => fill($('tutorial'), 'Select tutorial', data.tutorials, 'tutorial_id'))
+      .catch((err) => setStatus(err.message));
+    if (!token) setStatus('Log in as an admin first');
+  })();
+  </script>
+  <script src="../assets/sidebar.js"></script>
+</body>
+</html>

@@ -35,7 +35,7 @@ app.use('/api/quizzes', quizRoutes);
 app.use('/api/articles', articleRoutes);
 app.use('/api/streak', streakRoutes);
 app.use('/api/modules', require('./routes/moduleRoutes'));
-
+app.use('/api/editor', require('./routes/editorRoutes'));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Open registration page on root URL
