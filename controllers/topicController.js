@@ -6,7 +6,7 @@ exports.getTopicsByTutorial = async (req, res) => {
         const tutorialId = req.params.tutorial_id;
 
         const [topics] = await db.query(
-            `SELECT topic_id, tutorial_id, title, slug, description, topic_order
+            `SELECT topic_id, tutorial_id, title, slug, description, topic_order, youtube_url
              FROM topics
              WHERE tutorial_id = ? AND is_published = 1
              ORDER BY topic_order ASC, topic_id ASC`,
@@ -26,7 +26,7 @@ exports.getTopicById = async (req, res) => {
         const topicId = req.params.topic_id;
 
         const [topic] = await db.query(
-            `SELECT topic_id, tutorial_id, title, slug, description
+            `SELECT topic_id, tutorial_id, title, slug, description, youtube_url
              FROM topics WHERE topic_id = ? AND is_published = 1`,
             [topicId]
         );

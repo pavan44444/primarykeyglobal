@@ -133,7 +133,7 @@
     /* Grid + cards */
     .topic-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
       gap: 18px;
     }
 
@@ -289,7 +289,27 @@
       font-size: 15px;
       line-height: 1;
     }
+.topic-footer {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
 
+.topic-action {
+  gap: 5px;
+  padding: 10px 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.action-icon {
+  font-size: 13px;
+}
+
+.topic-action.youtube .action-icon {
+  color: #ff3d3d;
+}
     /* Loading/Error/Empty states */
     .loading, .error, .no-data {
       display: flex;
@@ -423,7 +443,15 @@
       div.textContent = str || '';
       return div.innerHTML;
     }
-
+function getYoutubeUrl(value) {
+  try {
+    const url = new URL(value);
+    const hosts = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'];
+    return url.protocol === 'https:' && hosts.includes(url.hostname) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
     function getProgress(t) {
       const raw = t.progress_percentage ?? t.progress ?? t.completion_percentage ?? t.completion ?? 0;
       const n = Number(raw);
@@ -463,6 +491,7 @@
         <div class="topic-grid">
           ${list.map((t) => {
             const pct = getProgress(t);
+            const youtubeUrl = getYoutubeUrl(t.youtube_url);
             return `
             <div class="topic-card">
               <div class="topic-card-header">
@@ -487,6 +516,11 @@
                   <span class="action-icon">📝</span>
                   <span>Quiz</span>
                 </a>
+                ${youtubeUrl ? `
+<a class="topic-action youtube" href="${youtubeUrl}" target="_blank" rel="noopener noreferrer">
+  <span class="action-icon">▶</span>
+  <span>YouTube</span>
+</a>` : ''}
               </div>
             </div>
           `;
