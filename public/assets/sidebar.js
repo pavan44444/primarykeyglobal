@@ -110,18 +110,6 @@
 
             <div class="pk-sidebar-footer">
 
-                <button class="pk-theme-toggle" id="pkThemeToggle" type="button">
-                    <span class="pk-footer-icon">◐</span>
-
-                    // // <span id="pkThemeLabel">
-                    
-                    //    ${isLight ? "Light mode" : "Dark mode"}
-                    // // </span>
-
-                    <span class="pk-toggle-track">
-                        <span class="pk-toggle-thumb"></span>
-                    </span>
-                </button>
 
                 <button
                     class="pk-nav-item pk-logout"

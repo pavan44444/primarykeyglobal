@@ -55,3 +55,22 @@ exports.getTopicsByModule = handle(async (moduleId, res) => {
   );
   res.json({ success: true, topics });
 });
+exports.getCompletedTopics = async (req, res) => {
+  if (!isId(req.params.id)) {
+    return res.status(400).json({ success: false, message: 'Invalid id' });
+  }
+  try {
+    const [rows] = await db.query(
+      `SELECT DISTINCT q.topic_id
+         FROM quiz_submissions s
+         JOIN quizzes q ON q.quiz_id = s.quiz_id
+         JOIN topics t ON t.topic_id = q.topic_id
+        WHERE s.user_id = ? AND t.module_id = ?`,
+      [req.user.id, req.params.id]
+    );
+    res.json({ success: true, topic_ids: rows.map((r) => r.topic_id) });
+  } catch (err) {
+    console.error('Completed topics query failed:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};

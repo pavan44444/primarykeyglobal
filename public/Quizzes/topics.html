@@ -396,6 +396,72 @@
         grid-template-columns: 1fr;
       }
     }
+    /* Compact cards */
+.topic-grid {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.topic-card {
+  min-height: 0;
+  padding: 14px;
+  border-radius: 12px;
+}
+
+.topic-card-header {
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.topic-icon {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.topic-text h3 {
+  margin: 0;
+  min-height: 34px;
+  font-size: 13px;
+}
+
+.topic-footer {
+  gap: 6px;
+  padding-top: 0;
+  border-top: none;
+}
+
+.topic-action {
+  gap: 3px;
+  padding: 6px 2px;
+  border-radius: 7px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.action-icon {
+  font-size: 11px;
+}
+.topic-card-header { padding-right: 22px; }
+
+.done-mark {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: #16a34a;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 800;
+}
   </style>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
@@ -494,7 +560,7 @@ function getYoutubeUrl(value) {
             const pct = getProgress(t);
             const youtubeUrl = getYoutubeUrl(t.youtube_url);
             return `
-            <div class="topic-card">
+            <div class="topic-card" data-topic-id="${t.topic_id}">
               <div class="topic-card-header">
                 <div class="topic-icon">📖</div>
                 <div class="topic-text">
@@ -561,6 +627,32 @@ function getYoutubeUrl(value) {
     title.textContent = 'Concepts';
   }
 }
+async function markCompleted() {
+  const token = localStorage.getItem('token'); // same key as quizinterface.html
+  if (!token) return;
+
+  try {
+    const res = await fetch(`${API_BASE}/api/modules/${encodeURIComponent(moduleId)}/completed`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store'
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) return;
+
+    data.topic_ids.forEach((id) => {
+      const card = contentArea.querySelector(`.topic-card[data-topic-id="${id}"]`);
+      if (card) {
+        card.insertAdjacentHTML('beforeend',
+          '<span class="done-mark" role="img" aria-label="Quiz completed" title="Quiz completed">✓</span>');
+      }
+    });
+  } catch (err) {
+    console.error('Error loading completed quizzes:', err);
+  }
+}
+
+// refresh ticks when returning with the Back button
+window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
     async function loadTopics() {
       try {
         const res = await fetch(`${API_BASE}/api/modules/${encodeURIComponent(moduleId)}/topics`);
@@ -584,6 +676,7 @@ function getYoutubeUrl(value) {
         }
 
         renderTopics(allTopics);
+        markCompleted();
       } catch (err) {
         console.error('Error loading topics:', err);
         renderError('Could not load articles. Please check your connection and try again.', true);
