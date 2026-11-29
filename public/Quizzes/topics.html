@@ -397,6 +397,7 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
   <div class="page">
@@ -407,7 +408,7 @@
 
     <div class="header">
       <div class="header-top">
-        <div class="article-header-icon">📖</div>
+       <div class="article-header-icon"><i class="fa-solid fa-book-open"></i></div>
         <h1 class="page-title" id="tutorialTitle">Loading...</h1>
       </div>
       <p class="page-subtitle" id="tutorialDescription"></p>
@@ -498,15 +499,12 @@ function getYoutubeUrl(value) {
                 <div class="topic-icon">📖</div>
                 <div class="topic-text">
                   <h3>${escapeHtml(t.title)}</h3>
-                  <div class="topic-type">Article &amp; Quiz</div>
+                  
                 </div>
                 <!-- ${progressRing(pct)} -->
               </div>
 
-              <p class="topic-description">
-                ${escapeHtml(t.description || 'Read this article to understand the concept and strengthen your knowledge.')}
-              </p>
-
+             
               <div class="topic-footer">
                 <a class="topic-action" href="article.html?topic_id=${encodeURIComponent(t.topic_id)}">
                   <span class="action-icon">📖</span>
