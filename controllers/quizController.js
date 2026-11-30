@@ -421,21 +421,25 @@ exports.submitQuiz = async (req, res) => {
         const submissionId = submission.insertId;
 
       // Calculate total points from all quiz submissions
-await db.query(
-    `UPDATE users
-     SET total_points = (
-         SELECT COALESCE(SUM(points_earned), 0)
-         FROM quiz_submissions
-         WHERE user_id = ?
-     )
-     WHERE user_id = ?`,
-    [userId, userId]
-);
-
-        // Streak tracking + primarykey rank check — run after points are finalized
-        const streakResult = await updateUserStreak(userId, pointsEarned);
-        const primaryKeyResult = await checkAndUpdatePrimaryKey();
-
+// The submission is already saved, so a failure here mustn't report an error
+let streakResult = null;
+let primaryKeyResult = null;
+try {
+    await db.query(
+        `UPDATE users
+         SET total_points = (
+             SELECT COALESCE(SUM(points_earned), 0)
+             FROM quiz_submissions WHERE user_id = ?
+         )
+         WHERE user_id = ?`,
+        [userId, userId]
+    );
+    streakResult = await updateUserStreak(userId, pointsEarned);
+    primaryKeyResult = await checkAndUpdatePrimaryKey();
+} catch (postError) {
+    console.error("Post-submit update failed:", postError);
+}
+   
         res.json({
             success: true,
             message: "Quiz submitted successfully",

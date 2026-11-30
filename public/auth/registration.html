@@ -621,9 +621,9 @@ async handleLogin() {
             localStorage.setItem('college_id', data.user.college_id);
 
             if (data.user.role === 'admin') {
-                window.location.href = "../admindashboard/admindashboard.html";
+                window.location.href = "../Quizzes/editor.html";
             } else {
-                window.location.href = "../dashboard/dashboard.html";
+                window.location.href = "../Quizzes/editor.html";
             }
 
             console.log('Login successful:', data);

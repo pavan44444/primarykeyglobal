@@ -71,7 +71,7 @@
   <script>
   (function () {
     const API_BASE = ''; // same origin
-    const token = localStorage.getItem('token'); // same key as quizinterface.html
+    const token = localStorage.getItem('authToken'); // same key as quizinterface.html
     const $ = (id) => document.getElementById(id);
 
     let topicId = null;    // concept currently loaded

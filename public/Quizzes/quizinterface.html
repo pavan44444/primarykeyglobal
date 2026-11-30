@@ -686,7 +686,7 @@ let tabSwitchCount = 0;
   document.addEventListener('visibilitychange', () => {
     if (isQuizActive && document.hidden) {
       tabSwitchCount++;
-      alert(`Warning: Tab switching detected (${tabSwitchCount}/3). Quiz will auto-submit on 3rd violation.`);
+      showDialog(`Warning: Tab switching detected (${tabSwitchCount}/3). Quiz will auto-submit on 3rd violation.`);
       
       if (tabSwitchCount >= 3) {
         submitQuiz(true, 'Tab switching limit exceeded');
@@ -884,6 +884,8 @@ let tabSwitchCount = 0;
     });
 
     document.getElementById('prevButton').disabled = currentQuestionIndex === 0;
+    document.getElementById('nextButton').style.visibility =
+  currentQuestionIndex === questions.length - 1 ? 'hidden' : 'visible';
   }
 
   function escapeHtml(text) {
@@ -906,30 +908,55 @@ let tabSwitchCount = 0;
     }
   }
 
-  function submitQuiz(autoSubmit = false, reason = '') {
-    cleanupTimer();
-    isQuizActive = false;
+let isSubmitting = false;
 
-    const answeredCount = Object.keys(userAnswers).length;
-    const totalQuestions = questions.length;
+// in-page dialog: unlike alert/confirm, it doesn't exit fullscreen
+function showDialog(message, withCancel = false) {
+  return new Promise((resolve) => {
+    const box = document.createElement('div');
+    box.className = 'quiz-dialog';
+    box.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px';
+    box.innerHTML = `
+      <div style="background:#0b1220;color:#fff;border:1px solid #003882;border-radius:12px;padding:24px;max-width:380px;width:100%;text-align:center">
+        <p style="white-space:pre-line;margin:0 0 18px"></p>
+        <div style="display:flex;gap:10px;justify-content:center">
+          ${withCancel ? '<button type="button" class="nav-button secondary" data-ok="0">Cancel</button>' : ''}
+          <button type="button" class="nav-button primary" data-ok="1">OK</button>
+        </div>
+      </div>`;
+    box.querySelector('p').textContent = message;
+    box.addEventListener('click', (e) => {
+      const button = e.target.closest('button');
+      if (!button) return;
+      box.remove();
+      resolve(button.dataset.ok === '1');
+    });
+    document.body.appendChild(box);
+  });
+}
 
-    if (!autoSubmit) {
-      const confirmMessage = `You have answered ${answeredCount} out of ${totalQuestions} questions.\n\nAre you sure you want to submit the quiz?`;
-      if (!confirm(confirmMessage)) {
-        isQuizActive = true;
-        startTimer();
-        return;
-      }
-    }
+async function submitQuiz(autoSubmit = false, reason = '') {
+  if (isSubmitting) return;
 
-    const answersArray = Object.entries(userAnswers).map(([question_id, selected_option]) => ({
-      question_id: parseInt(question_id, 10),
-      selected_option
-    }));
-
-    submitAnswersToBackend(answersArray, reason);
+  if (!autoSubmit) {
+    const answered = Object.keys(userAnswers).length;
+    const ok = await showDialog(
+      `You have answered ${answered} out of ${questions.length} questions.\n\nSubmit the quiz?`, true);
+    if (!ok || isSubmitting) return;
   }
 
+  isSubmitting = true;
+  isQuizActive = false;
+  cleanupTimer();
+  document.querySelectorAll('.quiz-dialog').forEach((d) => d.remove());
+
+  const answersArray = Object.entries(userAnswers).map(([question_id, selected_option]) => ({
+    question_id: parseInt(question_id, 10),
+    selected_option
+  }));
+
+  submitAnswersToBackend(answersArray, reason);
+}
   async function submitAnswersToBackend(answersArray, reason = '') {
     try {
       const response = await fetch(`${API_BASE_URL}/quizzes/${quizId}/submit`, {
@@ -983,8 +1010,9 @@ let tabSwitchCount = 0;
       }
     } catch (error) {
       console.error('Error submitting answers:', error);
-      alert('Error submitting quiz: ' + error.message);
-      isQuizActive = true;
+      isSubmitting = false;
+isQuizActive = true;
+showDialog('Error submitting quiz: ' + error.message);
     }
   }
 
