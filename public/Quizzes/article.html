@@ -207,6 +207,8 @@
       .article-title { font-size: 20px; }
       .quiz-cta { flex-direction: column; align-items: stretch; text-align: center; }
     }
+    .article-body img { max-width: 100%; height: auto; }
+.article-body pre { overflow-x: auto; padding: 14px; border-radius: 8px; background: #111827; color: #e5e7eb; }
   </style>
 </head>
 <body>
@@ -250,14 +252,17 @@
     }
 
     function renderArticle(article, topic) {
-      backButton.href = topic && topic.tutorial_id
-        ? `topics.html?tutorial_id=${encodeURIComponent(topic.tutorial_id)}`
-        : 'tutorials.html';
+    let backUrl = 'tutorials.html';
+if (topic && topic.module_id) {
+  backUrl = `topics.html?module_id=${encodeURIComponent(topic.module_id)}`;
+} else if (topic && topic.tutorial_id) {
+  backUrl = `module.html?tutorial_id=${encodeURIComponent(topic.tutorial_id)}`;
+}
+backButton.href = backUrl;
 
-      if (topic) {
-        document.getElementById('breadcrumbTutorial').innerHTML =
-          ` / <a href="topics.html?tutorial_id=${encodeURIComponent(topic.tutorial_id || '')}">${escapeHtml(topic.title || 'Topics')}</a>`;
-      }
+if (topic) {
+  document.getElementById('breadcrumbTutorial').innerHTML = ` / <a href="${backUrl}">Concepts</a>`;
+}
       document.getElementById('breadcrumbArticle').textContent = ` / ${article.title || ''}`;
       document.title = `${article.title || 'Article'} | Primary Key`;
 
@@ -385,6 +390,6 @@
     init();
   })();
   </script>
-  <script src="./assets/sidebar.js"></script>
+  <script src="../assets/sidebar.js"></script>
 </body>
 </html>

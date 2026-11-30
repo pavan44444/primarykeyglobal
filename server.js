@@ -1,16 +1,16 @@
+require('dotenv').config();
+
 const express = require('express');
-const dotenv = require('dotenv');
+
 const cors = require('cors');
 const path = require('path');
 const bodyParser = require('body-parser');
 
-dotenv.config();
 
 const app = express();
 
 app.use(cors());
-app.use(bodyParser.json());
-
+app.use(bodyParser.json({ limit: '1mb' }));
 // Serve static files
 app.use(express.static(path.join(__dirname, 'public')));
 
