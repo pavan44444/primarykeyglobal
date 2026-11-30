@@ -13,6 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <link rel="stylesheet" href="../assets/theme.css">
   <link rel="stylesheet" href="../assets/sidebar.css">
   <style>
@@ -36,7 +37,7 @@
     .header { text-align: center; }
     .header-top { display: flex; align-items: center; justify-content: center; gap: 10px; }
 
-    .header-icon, .module-icon {
+    .header-icon {
       border-radius: 10px;
       background: var(--btn-gradient);
       color: #fff;
@@ -47,7 +48,6 @@
     }
 
     .header-icon { width: 40px; height: 40px; font-size: 18px; }
-    .module-icon { width: 44px; height: 44px; font-size: 16px; font-weight: 800; }
 
     .page-title {
       font-size: 26px;
@@ -64,68 +64,74 @@
       line-height: 1.5;
     }
 
-    .module-grid {
+    /* Navigation cards */
+    .flow {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 30px 24px;
+      padding-top: 16px;
+      list-style: none;
+    }
+
+    .flow-item { position: relative; display: flex; }
+
+    /* arrow between cards */
+    .flow-item:not(:last-child)::after {
+      content: '›';
+      position: absolute;
+      top: 50%;
+      right: -15px;
+      transform: translateY(-55%);
+      color: var(--success-text);
+      font-size: 22px;
+      font-weight: 700;
     }
 
     .module-card {
-      background: var(--glass-bg);
-      backdrop-filter: blur(20px);
-      border: 1px solid #003882;
-      border-radius: 14px;
-      padding: 20px;
+      position: relative;
+      flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      min-height: 200px;
-      text-decoration: none;
-      transition: transform 0.2s ease, border-color 0.2s ease;
-    }
-
-    .module-card:hover {
-      transform: translateY(-3px);
-      border-color: var(--input-focus-border);
-    }
-
-    .module-card-header { display: flex; align-items: center; gap: 12px; }
-
-    .module-card h3 {
-      font-size: 15px;
-      font-weight: 700;
-      line-height: 1.3;
-      color: var(--text-primary);
-    }
-
-    .module-count {
-      font-size: 10.5px;
-      color: var(--success-text);
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .module-description {
-      font-size: 12.5px;
-      line-height: 1.55;
-      color: var(--text-secondary);
-      display: -webkit-box;
-      -webkit-line-clamp: 3;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    .module-button {
-      margin-top: auto;
-      padding: 10px;
-      border-radius: 9px;
-      background: #003882;
-      color: #fff;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 118px;
+      padding: 22px 8px 14px;
+      background: var(--glass-bg);
+      border: 1px solid #003882;
+      border-radius: 12px;
       text-align: center;
-      font-size: 12.5px;
-      font-weight: 700;
+      text-decoration: none;
+      transition: transform 0.2s ease, background 0.2s ease;
     }
+
+    .module-number {
+      position: absolute;
+      top: -13px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 2px solid #003882;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .module-card i { font-size: 22px; color: var(--success-text); }
+
+    .module-card h3 { font-size: 12px; font-weight: 700; line-height: 1.35; color: var(--text-primary); }
+
+    .module-card:hover, .module-card:focus-visible { transform: translateY(-3px); border-color: #2563eb; }
+
+.module-card { background: var(--btn-gradient); border-color: #2563eb; }
+.module-card i, .module-card h3 { color: #fff; }
+.module-number { background: #2563eb; border-color: #fff; }
 
     .state {
       display: flex;
@@ -167,7 +173,6 @@
     @media (max-width: 768px) {
       .page { padding: 14px 16px 30px; gap: 10px; }
       .page-title { font-size: 20px; }
-      .module-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -184,6 +189,7 @@
         <h1 class="page-title" id="tutorialTitle">Loading...</h1>
       </div>
       <p class="page-subtitle" id="tutorialDescription"></p>
+      <p class="page-subtitle" id="summary"></p>
     </div>
 
     <div id="content-area">
@@ -219,26 +225,56 @@
         </div>`;
     }
 
-    function renderModules(modules) {
-      contentArea.innerHTML = `
-        <div class="module-grid">
-          ${modules.map((m, i) => {
-            const count = Number(m.concept_count) || 0;
-            return `
-            <a class="module-card" href="topics.html?module_id=${encodeURIComponent(m.module_id)}">
-              <div class="module-card-header">
-                <div class="module-icon">${i + 1}</div>
-                <div>
-                  <h3>${escapeHtml(m.title)}</h3>
-                  <div class="module-count">${count} ${count === 1 ? 'concept' : 'concepts'}</div>
-                </div>
-              </div>
-              <p class="module-description">${escapeHtml(m.description)}</p>
-              <div class="module-button">View Concepts →</div>
-            </a>`;
-          }).join('')}
-        </div>`;
+    // first match wins
+    const ICONS = [
+      [/pattern/i, 'fa-shapes'], [/preprocessor/i, 'fa-gears'], [/error|debug/i, 'fa-bug'],
+      [/introduction/i, 'fa-laptop-code'], [/variable|data type/i, 'fa-database'],
+      [/input/i, 'fa-keyboard'], [/operator/i, 'fa-code'], [/conditional/i, 'fa-sitemap'],
+      [/loop/i, 'fa-rotate'], [/recursion/i, 'fa-arrows-spin'], [/function/i, 'fa-cubes'],
+      [/matrix/i, 'fa-border-all'], [/array/i, 'fa-table-cells'], [/string/i, 'fa-font'],
+      [/pointer/i, 'fa-location-crosshairs'], [/memory/i, 'fa-memory'],
+      [/structure|union/i, 'fa-layer-group'], [/enum|storage/i, 'fa-list-ol'],
+      [/file/i, 'fa-file-lines']
+    ];
+
+    const iconFor = (title) => (ICONS.find(([re]) => re.test(title)) || [null, 'fa-book-open'])[1];
+
+    // remembers the module last opened on this device
+    const LAST_KEY = `lastModule:${tutorialId}`;
+    function readLast() {
+      try { return localStorage.getItem(LAST_KEY); } catch { return null; }
     }
+
+    function renderModules(modules) {
+      const total = modules.reduce((sum, m) => sum + (Number(m.concept_count) || 0), 0);
+      document.getElementById('summary').textContent = `${modules.length} modules · ${total} concepts`;
+
+      const last = readLast();
+      const activeId = modules.some((m) => String(m.module_id) === last) ? last : String(modules[0].module_id);
+
+      contentArea.innerHTML = `
+        <ol class="flow">
+          ${modules.map((m, i) => `
+            <li class="flow-item">
+              <a class="module-card${String(m.module_id) === activeId ? ' active' : ''}"
+                 href="topics.html?module_id=${encodeURIComponent(m.module_id)}"
+                 data-id="${encodeURIComponent(m.module_id)}">
+                <span class="module-number">${i + 1}</span>
+                <i class="fa-solid ${iconFor(m.title)}" aria-hidden="true"></i>
+                <h3>${escapeHtml(m.title)}</h3>
+              </a>
+            </li>`).join('')}
+        </ol>`;
+    }
+
+    contentArea.addEventListener('click', (e) => {
+      const card = e.target.closest('.module-card');
+      if (!card) return;
+      try { localStorage.setItem(LAST_KEY, card.dataset.id); } catch {}
+    });
+
+    // refresh the highlight after using the Back button
+    window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 
     async function loadTutorialInfo() {
       const title = document.getElementById('tutorialTitle');

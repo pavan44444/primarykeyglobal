@@ -71,7 +71,8 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            overflow: hidden;
+            overflow-x: hidden;
+            padding: 20px 0;
             transition: all 0.3s ease;
         }
 
@@ -426,6 +427,16 @@
                     <input type="email" class="form-input" placeholder="Email" id="registerEmail" required>
                 </div>
                 <div class="form-group">
+                    <button type="button" class="btn" id="otpBtn">
+                        <span class="btn-text">Send Code</span>
+                        <div class="loading" id="otpLoading"></div>
+                    </button>
+                </div>
+                <div class="form-group">
+                    <input type="text" class="form-input" placeholder="6-digit code" id="registerOtp"
+                           inputmode="numeric" maxlength="6" autocomplete="one-time-code" required>
+                </div>
+                <div class="form-group">
                     <input type="password" class="form-input" placeholder="Password" id="registerPassword" required>
                 </div>
                 <div class="form-row">
@@ -453,7 +464,7 @@
     </div>
 
     <script>
-       const API_BASE_URL = "https://primarykeyglobal.onrender.com/";
+       const API_BASE_URL = "/";
        //const API_BASE_URL = "https://primarykey-production-6114.up.railway.app/";
         
         // Initialize theme early
@@ -533,6 +544,9 @@
                             this.handleRegister();
                         });
                     }
+
+                    // Send code
+                    document.getElementById('otpBtn')?.addEventListener('click', () => this.handleSendOtp());
 
                     // Role selection
                     this.roleOptions.forEach(option => {
@@ -623,7 +637,7 @@ async handleLogin() {
             if (data.user.role === 'admin') {
                 window.location.href = "../Quizzes/editor.html";
             } else {
-                window.location.href = "../Quizzes/editor.html";
+                window.location.href = "../dashboard/dashboard.html";
             }
 
             console.log('Login successful:', data);
@@ -640,14 +654,59 @@ async handleLogin() {
         this.setLoading(false, 'login');
     }
 }
+               async handleSendOtp() {
+                    const emailField = document.getElementById('registerEmail');
+                    if (!emailField.value || !emailField.checkValidity()) {
+                        this.showMessage('Enter a valid email address', 'error');
+                        return;
+                    }
+
+                    this.setLoading(true, 'otp');
+                    let sent = false;
+
+                    try {
+                        const response = await fetch(`${API_BASE_URL}api/auth/send-otp`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ email: emailField.value })
+                        });
+                        const data = await response.json();
+                        sent = response.ok;
+                        this.showMessage(data.message || 'Could not send the code', sent ? 'success' : 'error');
+                    } catch (error) {
+                        this.showMessage('Network error. Please try again.', 'error');
+                    } finally {
+                        this.setLoading(false, 'otp');
+                        if (sent) this.startCooldown(60);
+                    }
+                }
+
+                startCooldown(seconds) {
+                    const btn = document.getElementById('otpBtn');
+                    const text = btn.querySelector('.btn-text');
+                    btn.disabled = true;
+                    text.textContent = `Resend in ${seconds}s`;
+
+                    const timer = setInterval(() => {
+                        seconds--;
+                        text.textContent = `Resend in ${seconds}s`;
+                        if (seconds <= 0) {
+                            clearInterval(timer);
+                            btn.disabled = false;
+                            text.textContent = 'Resend Code';
+                        }
+                    }, 1000);
+                }
+
                async handleRegister() {
                     const name = document.getElementById('registerName')?.value;
                     const email = document.getElementById('registerEmail')?.value;
                     const password = document.getElementById('registerPassword')?.value;
                     const college = document.getElementById('registerCollege')?.value;
                     const city = document.getElementById('registerCity')?.value;
+                    const otp = document.getElementById('registerOtp')?.value.trim();
 
-                    if (!name || !email || !password) {
+                    if (!name || !email || !password || !otp) {
                         this.showMessage('Please fill in all fields', 'error');
                         return;
                     }
@@ -669,6 +728,7 @@ async handleLogin() {
                                 name,
                                 email,
                                 password,
+                                otp,
                                 college,
                                 city,
                                 role: this.selectedRole
