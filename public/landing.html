@@ -267,11 +267,14 @@
   .footer-links a:hover{color:var(--cobalt-bright);}
 
   .wordmark{
-    font-family:var(--font-brand);text-align:center;line-height:.85;user-select:none;pointer-events:none;
-    font-size:clamp(4rem,17vw,15rem);letter-spacing:.01em;margin:10px 0 -.22em;
-    color:transparent;-webkit-text-stroke:1.5px rgba(91,141,255,.28);
-    background:linear-gradient(180deg,rgba(91,141,255,.28),transparent 75%);-webkit-background-clip:text;background-clip:text;
-    white-space:nowrap;
+    font-family:var(--font-brand);text-align:center;user-select:none;pointer-events:none;
+    font-size:clamp(3rem,14.5vw,15rem);line-height:1.2;white-space:nowrap;
+    margin:10px 0 0;padding-bottom:.1em;
+    color:transparent;
+    background:linear-gradient(180deg,#7DF9FF 10%,#2E8BFF 50%,#2546F0 90%);
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-stroke:1px rgba(125,249,255,.7);
+    filter:drop-shadow(0 0 10px rgba(46,139,255,.75)) drop-shadow(0 0 36px rgba(46,139,255,.45));
   }
   .footer-bottom{position:relative;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;padding:22px 0 30px;border-top:1px solid var(--card-border);background:rgba(2,4,9,.8);}
   .footer-bottom p{color:var(--text-muted);font-size:.82rem;}
