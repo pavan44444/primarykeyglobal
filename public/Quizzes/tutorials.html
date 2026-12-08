@@ -234,10 +234,35 @@
         font-size: 20px;
       }
     }
+    .back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--card-bg, rgba(255, 255, 255, 0.06));
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+  border-radius: 10px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.back-btn:hover {
+  transform: translateX(-2px);
+  background: rgba(0, 136, 204, 0.15);
+}
   </style>
 </head>
 <body>
   <div class="page">
+      <a href="../dashboard/dashboard.html" class="back-btn" id="backBtn">
+      <span>&larr;</span>
+      <span>Back</span>
+    </a>
     <div class="header">
       <h1 class="page-title">
         <span>📚</span>

@@ -419,21 +419,25 @@
             </form>
 
             <!-- Registration Form -->
-          <form class="form" id="registerForm">
-    <div class="form-group">
-        <input type="text" class="form-input" placeholder="Full Name" id="registerName" required>
-    </div>
-    <div class="form-group">
-        <input type="email" class="form-input" placeholder="Email" id="registerEmail" required>
-    </div>
-    <div class="form-group">
-        <button type="button" class="btn" id="otpBtn">
-            <span class="btn-text">Send Code</span>
-            <div class="loading" id="otpLoading"></div>
-        </button>
+ <form class="form" id="registerForm" novalidate>
+
+    <!-- STEP 1: shown first -->
+    <div id="detailsStep">
+        <div class="form-group">
+            <input type="text" class="form-input" placeholder="Full Name" id="registerName" required>
+        </div>
+        <div class="form-group">
+            <input type="email" class="form-input" placeholder="Email" id="registerEmail" required>
+        </div>
+        <div class="form-group">
+            <button type="button" class="btn" id="otpBtn">
+                <span class="btn-text">Send Code</span>
+                <div class="loading" id="otpLoading"></div>
+            </button>
+        </div>
     </div>
 
-    <!-- NEW: hidden until the code is sent -->
+    <!-- STEP 2: hidden until the code is sent -->
     <div id="otpStep" style="display: none;">
         <div class="form-group">
             <input type="text" class="form-input" placeholder="6-digit code" id="registerOtp"
@@ -446,7 +450,11 @@
             <span class="btn-text">Create Account</span>
             <div class="loading" id="registerLoading"></div>
         </button>
+        <div class="toggle-form" style="margin-top: 12px;">
+            <a href="#" class="toggle-link" id="backToDetails">Wrong email? Go back</a>
+        </div>
     </div>
+
 </form>
         </div>
 
@@ -667,18 +675,24 @@ async handleLogin() {
                         this.showMessage(data.message || 'Could not send the code', sent ? 'success' : 'error');
                     } catch (error) {
                         this.showMessage('Network error. Please try again.', 'error');
-                 } finally {
+                 } 
+ finally {
     this.setLoading(false, 'otp');
     if (sent) {
         this.startCooldown(60);
-        this.showOtpStep();   // <-- add this line
+        this.showOtpStep();
     }
 }
                 }
 showOtpStep() {
-    const step = document.getElementById('otpStep');
-    if (step) step.style.display = 'block';
+    document.getElementById('detailsStep').style.display = 'none';
+    document.getElementById('otpStep').style.display = 'block';
     document.getElementById('registerOtp')?.focus();
+}
+
+showDetailsStep() {
+    document.getElementById('otpStep').style.display = 'none';
+    document.getElementById('detailsStep').style.display = 'block';
 }
                 startCooldown(seconds) {
                     const btn = document.getElementById('otpBtn');
