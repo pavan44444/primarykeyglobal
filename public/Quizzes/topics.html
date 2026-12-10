@@ -367,7 +367,7 @@
 </head>
 <body>
   <div class="page">
-      <a href="module.html" class="back-btn" id="backBtn">
+      <a href="tutorials.html" class="back-btn" id="backBtn"></a>
       <span>&larr;</span>
       <span>Back</span>
     </a>
@@ -520,7 +520,8 @@ function getYoutubeUrl(value) {
     const m = data.module;
     title.textContent = m.title;
     document.getElementById('tutorialDescription').textContent = m.description || '';
-
+    document.getElementById('backBtn').href =
+  `module.html?tutorial_id=${encodeURIComponent(m.tutorial_id)}`;
     const link = document.createElement('a');
     link.href = `module.html?tutorial_id=${encodeURIComponent(m.tutorial_id)}`;
     link.textContent = m.tutorial_title;
