@@ -362,6 +362,11 @@
   cursor: pointer;
   transition: transform 0.2s ease, background 0.2s ease;
 }
+.topic-action.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
   </style>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
@@ -476,7 +481,7 @@ function getYoutubeUrl(value) {
 
              
               <div class="topic-footer">
-                <a class="topic-action" href="article.html?topic_id=${encodeURIComponent(t.topic_id)}">
+                <a class="topic-action disabled" href="article.html?topic_id=${encodeURIComponent(t.topic_id)}">
                   <span class="action-icon">📖</span>
                   <span>Article</span>
                 </a>
